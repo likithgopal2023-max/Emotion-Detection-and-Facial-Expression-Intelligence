@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMOLYSE — Emotion Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Josefin+Sans:wght@100;200;300;400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Model Loading Banner -->
+<div id="model-banner">
+  <div class="mbring"></div>
+  <span id="mbtext">Loading emotion detection neural networks…</span>
+  <div class="mbbar"><div class="mbfill" id="mbfill"></div></div>
+  <span id="mbok">✦ Models Ready</span>
+</div>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+<div class="toast" id="toast"></div>
+
+<nav id="navbar">
+  <a href="#" class="logo">EMOL<span>YSE</span></a>
+  <ul class="nav-links">
+    <li><a href="#detect">Analyse</a></li>
+    <li><a href="#history">History</a></li>
+    <li><a href="#platforms">Platforms</a></li>
+    <li><a href="#emotions">Emotions</a></li>
+    <li><a href="#process">Process</a></li>
+  </ul>
+  <a href="#detect" class="nav-cta">Begin Analysis</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-lines"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">face-api.js · FER2013 Neural Network · Real Detection · v3.1</div>
+    <h1 class="hero-title">Read Every<br><em>Emotion.</em></h1>
+    <p class="hero-subtitle">
+      Real emotion detection powered by a convolutional neural network trained on 35,887 labeled facial images.
+      SSD MobileNet face detection + FER2013-trained expression classifier — 100% local, zero data upload.
+    </p>
+    <div class="hero-actions">
+      <a href="#detect" class="btn-primary">Analyse Now</a>
+      <a href="#process" class="btn-ghost">Learn How</a>
+    </div>
+  </div>
+  <div class="hero-scroll"><div class="scroll-line"></div><span>Scroll</span></div>
+</section>
+
+<div class="stats-strip reveal">
+  <div class="stat-item"><span class="stat-num">63<sup style="font-size:24px">%</sup></span><span class="stat-label">FER2013 Accuracy</span></div>
+  <div class="stat-item"><span class="stat-num">7</span><span class="stat-label">Emotion Classes</span></div>
+  <div class="stat-item"><span class="stat-num">&lt;1s</span><span class="stat-label">Inference Time</span></div>
+  <div class="stat-item"><span class="stat-num" id="history-count-stat">0</span><span class="stat-label">Analyses Done</span></div>
+</div>
+
+<section class="detection-section" id="detect">
+  <div class="section-header reveal">
+    <span class="section-tag">Core Feature</span>
+    <h2 class="section-title">Emotion <em>Analysis</em></h2>
+  </div>
+
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tab-upload" onclick="switchMode('upload')">📁 &nbsp;Upload Image</button>
+    <button class="mode-tab" id="tab-webcam" onclick="switchMode('webcam')">📷 &nbsp;Live Webcam</button>
+  </div>
+
+  <div class="detection-grid">
+    <div>
+      <!-- Upload Mode -->
+      <div id="upload-mode">
+        <div class="upload-zone" id="dropZone">
+          <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-ring"></div>
+            <span class="loading-text" id="loadingText">Scanning All Faces…</span>
+          </div>
+          <div id="upload-ui">
+            <div class="upload-icon">
+              <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+            </div>
+            <div class="upload-title">Upload Facial Image</div>
+            <div class="upload-sub">Drop your image here or browse<br>PNG · JPG · WEBP · HEIC</div>
+            <button class="upload-btn" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+            <input type="file" id="fileInput" accept="image/*">
+          </div>
+          <div id="preview-container">
+            <img id="preview-img" src="" alt="Preview">
+            <canvas id="face-canvas"></canvas>
+            <div class="preview-overlay">
+              <div class="preview-corner tl"></div><div class="preview-corner tr"></div>
+              <div class="preview-corner bl"></div><div class="preview-corner br"></div>
+            </div>
+          </div>
+        </div>
+        <div class="no-face-msg" id="noFaceMsg">⚠ No face detected — please upload a clear, well-lit frontal face photo</div>
+        <div style="margin-top:16px;display:flex;gap:12px;">
+          <button class="upload-btn" style="flex:1" onclick="document.getElementById('fileInput').click()">Change Image</button>
+          <button class="upload-btn" style="flex:1" onclick="clearImage()">Clear</button>
+        </div>
+      </div>
+
+      
+      <!-- Webcam Mode -->
+      <div id="webcam-mode" style="display:none;">
+        <div class="webcam-container">
+          <div class="cam-live-badge" id="camLiveBadge"><div class="cam-live-dot"></div> Live</div>
+          <div class="cam-placeholder" id="camPlaceholder">
+            <span class="cam-placeholder-icon">📷</span>
+            <p>Click Start Camera to begin</p>
+          </div>
+          <video id="webcam-video" autoplay muted playsinline></video>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:12px;">
+          <button class="upload-btn" style="flex:1" id="startCamBtn" onclick="startCamera()">Start Camera</button>
+          <button class="upload-btn" style="flex:1" id="captureBtn" onclick="captureFrame()" disabled>Capture &amp; Detect</button>
+          <button class="upload-btn" style="flex:1" onclick="stopCamera()">Stop</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-panel">
+      <div class="results-header">
+        <span class="section-tag">Live Results</span>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;">Emotional Profile</div>
+      </div>
+
+      <div id="placeholder-state" class="placeholder-state">
+        <span class="placeholder-icon">🔮</span>
+        <p id="placeholder-text">Models loading — please wait…</p>
+      </div>
+
+      <div id="results-content" style="display:none;">
+        <div class="emotion-main">
+          <span id="emotion-emoji">😐</span>
+          <span id="emotion-label">Neutral</span>
+          <span id="emotion-confidence">—</span>
+        </div>
+        <div class="emotion-bars" id="emotion-bars"></div>
+        <div class="ai-insight" id="aiInsight">
+          <div class="ai-insight-label">Neural Network Insight</div>
+          <div id="aiInsightText"></div>
+        </div>
+        <div class="result-actions">
+          <button class="action-btn" onclick="copyResults()">
+            <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy
+          </button>
+          <button class="action-btn" onclick="downloadCard()">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export
+          </button>
+          <button class="action-btn" onclick="saveToHistory()">
+            <svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/></svg>Save
+          </button>
+        </div>
+      </div>
+
+      <button class="analyze-btn" id="analyzeBtn" disabled onclick="analyzeImage()">
+        <span class="btn-shimmer"></span>Detect All Faces
+      </button>
+
+      <p style="font-size:9px;letter-spacing:0.15em;color:var(--text-dim);line-height:1.8;text-align:center;">
+        Powered by face-api.js · Detects multiple faces simultaneously<br>
+        100% local processing — no facial data is ever transmitted
+      </p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<div class="history-section" id="history">
+  <div class="history-header">
+    <div>
+      <span class="section-tag">Session Log</span>
+      <h2 class="section-title" style="font-size:clamp(28px,3vw,42px);">Analysis <em>History</em></h2>
+    </div>
+    <button class="clear-history-btn" onclick="clearHistory()">Clear All</button>
+  </div>
+  <div class="history-grid" id="historyGrid">
+    <div class="history-empty">No analyses yet — run your first detection above</div>
+  </div>
+</div>
+
+<div class="gold-rule"></div>
+
+<section class="platforms-section" id="platforms">
+  <div class="section-header reveal">
+    <span class="section-tag">Technology</span>
+    <h2 class="section-title">Powered by<br><em>Elite Platforms</em></h2>
+  </div>
+  <div class="platforms-grid reveal">
+    <div class="platform-card">
+      <div class="platform-num">01</div><div class="platform-icon">🧠</div>
+      <div class="platform-name">face-api.js</div><div class="platform-sub">Real Pre-Trained CNN</div>
+      <p class="platform-desc">A neural network library built on TensorFlow.js. Ships pre-trained weights for SSD MobileNet face detection, 68-point landmark regression, and a 7-class facial expression CNN — running entirely in-browser with no server required.</p>
+      <div class="platform-tags"><span class="tag">SSD MobileNet</span><span class="tag">TensorFlow.js</span><span class="tag">68 Landmarks</span><span class="tag">In-Browser</span></div>
+    </div>
+    <div class="platform-card">
+      <div class="platform-num">02</div><div class="platform-icon">📊</div>
+      <div class="platform-name">FER2013 Dataset</div><div class="platform-sub">35,887 Labeled Face Images</div>
+      <p class="platform-desc">The Facial Expression Recognition 2013 benchmark dataset — 35,887 grayscale 48×48 pixel face images across 7 emotion categories collected from the wild. The model's expression weights were trained and validated on this dataset.</p>
+      <div class="platform-tags"><span class="tag">35,887 Images</span><span class="tag">7 Classes</span><span class="tag">Wild-Collected</span><span class="tag">Benchmark</span></div>
+    </div>
+    <div class="platform-card">
+      <div class="platform-num">03</div><div class="platform-icon">⚡</div>
+      <div class="platform-name">TensorFlow.js</div><div class="platform-sub">Google · WebGL GPU Acceleration</div>
+      <p class="platform-desc">Google's ML framework compiled for the browser. Leverages WebGL for GPU-accelerated matrix operations enabling full neural network inference at near-native speed — zero installation, zero cloud dependency, complete data privacy.</p>
+      <div class="platform-tags"><span class="tag">WebGL GPU</span><span class="tag">WASM Fallback</span><span class="tag">Zero Install</span><span class="tag">Private</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="gold-rule"></div>
+
+<section class="emotions-section" id="emotions">
+  <div class="section-header reveal">
+    <span class="section-tag">Classification</span>
+    <h2 class="section-title">Seven <em>Emotional</em><br>Dimensions</h2>
+  </div>
+  <div class="emotions-wheel reveal">
+    <div class="emotion-card happy"><span class="emotion-glyph">😊</span><div class="emotion-name">Happiness</div><div class="emotion-freq">Most Common · FER #1</div></div>
+    <div class="emotion-card sad"><span class="emotion-glyph">😢</span><div class="emotion-name">Sadness</div><div class="emotion-freq">High Sensitivity</div></div>
+    <div class="emotion-card angry"><span class="emotion-glyph">😠</span><div class="emotion-name">Anger</div><div class="emotion-freq">Strong Signal</div></div>
+    <div class="emotion-card fearful"><span class="emotion-glyph">😨</span><div class="emotion-name">Fear</div><div class="emotion-freq">Complex Cues</div></div>
+    <div class="emotion-card disgusted"><span class="emotion-glyph">🤢</span><div class="emotion-name">Disgust</div><div class="emotion-freq">Subtle Markers</div></div>
+    <div class="emotion-card surprised"><span class="emotion-glyph">😲</span><div class="emotion-name">Surprise</div><div class="emotion-freq">Transient Signal</div></div>
+    <div class="emotion-card neutral"><span class="emotion-glyph">😐</span><div class="emotion-name">Neutral</div><div class="emotion-freq">Baseline State</div></div>
+    <div class="emotion-card" style="background:var(--dark-mid);opacity:0.5;"><span class="emotion-glyph">🤔</span><div class="emotion-name">Extended</div><div class="emotion-freq">Via AffectNet+</div></div>
+  </div>
+</section>
+
+<section class="process-section" id="process">
+  <div class="section-header reveal">
+    <span class="section-tag">Methodology</span>
+    <h2 class="section-title">The <em>Process</em></h2>
+  </div>
+  <div class="process-steps reveal">
+    <div class="process-step">
+      <div class="step-num"><span>I</span></div>
+      <div class="step-title">Image Ingestion</div>
+      <p class="step-desc">Upload via drag-and-drop, file browser, or webcam capture. Decoded entirely client-side. Zero network upload — your facial data never leaves your device.</p>
+    </div>
+    <div class="process-step">
+      <div class="step-num"><span>II</span></div>
+      <div class="step-title">Face Detection</div>
+      <p class="step-desc">SSD MobileNet CNN locates the face and returns a bounding box. A second network regresses 68 facial landmarks for alignment — normalising pose and scale.</p>
+    </div>
+    <div class="process-step">
+      <div class="step-num"><span>III</span></div>
+      <div class="step-title">Expression CNN</div>
+      <p class="step-desc">The aligned face crop is passed through the FER2013-trained expression classifier — a convolutional network that outputs softmax probabilities across 7 emotion classes.</p>
+    </div>
+    <div class="process-step">
+      <div class="step-num"><span>IV</span></div>
+      <div class="step-title">Results</div>
+      <p class="step-desc">Confidence scores are visualised as an animated emotional profile. The face bounding box is drawn on the image and results are added to your session history.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="#" class="logo">EMOL<span>YSE</span></a>
+      <p class="footer-desc">Real facial emotion detection powered by face-api.js and a neural network trained on 35,887 labeled facial expression images — running entirely in-browser.</p>
+    </div>
+    <div class="footer-col"><h4>Technology</h4><ul><li><a href="#">face-api.js</a></li><li><a href="#">TensorFlow.js</a></li><li><a href="#">SSD MobileNet</a></li><li><a href="#">FER2013</a></li></ul></div>
+    <div class="footer-col"><h4>Resources</h4><ul><li><a href="#">Documentation</a></li><li><a href="#">Model Cards</a></li><li><a href="#">Dataset Info</a></li><li><a href="#">GitHub</a></li></ul></div>
+    <div class="footer-col"><h4>Ethics</h4><ul><li><a href="#">Privacy Policy</a></li><li><a href="#">Bias Report</a></li><li><a href="#">Data Handling</a></li><li><a href="#">Contact</a></li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-copy">© 2026 EMOLYSE · All Rights Reserved · 100% local — no facial data stored or transmitted</span>
+    <span class="footer-copy">face-api.js · TensorFlow.js · FER2013</span>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
